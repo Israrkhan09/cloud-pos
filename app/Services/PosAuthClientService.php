@@ -91,13 +91,11 @@ class PosAuthClientService
                 'message' => 'Central server is unreachable. Offline mode active.',
             ];
         } catch (\Throwable $e) {
-            Log::error('PosAuthClientService::checkStatus exception: ' . $e->getMessage());
-
             return [
                 'success' => false,
                 'status'  => 'EXCEPTION',
                 'error'   => 'exception',
-                'message' => $e->getMessage(),
+                'message' => $this->sanitizeErrorMessage($e, 'checkStatus'),
             ];
         }
     }
@@ -162,12 +160,10 @@ class PosAuthClientService
                 'message' => 'Cannot connect to central server to activate account. An internet connection is required for first-time activation.',
             ];
         } catch (\Throwable $e) {
-            Log::error('PosAuthClientService::activate exception: ' . $e->getMessage());
-
             return [
                 'success' => false,
                 'error'   => 'exception',
-                'message' => 'Activation error: ' . $e->getMessage(),
+                'message' => $this->sanitizeErrorMessage($e, 'activate'),
             ];
         }
     }
@@ -230,12 +226,10 @@ class PosAuthClientService
                 'message' => 'Central server is unreachable. Offline mode active.',
             ];
         } catch (\Throwable $e) {
-            Log::error('PosAuthClientService::login exception: ' . $e->getMessage());
-
             return [
                 'success' => false,
                 'error'   => 'exception',
-                'message' => 'Login error: ' . $e->getMessage(),
+                'message' => $this->sanitizeErrorMessage($e, 'login'),
             ];
         }
     }
@@ -426,5 +420,24 @@ class PosAuthClientService
         } catch (\Throwable) {
             // Safe ignore
         }
+    }
+
+    /**
+     * Sanitize technical exceptions into friendly bilingual messages while preserving logs.
+     */
+    protected function sanitizeErrorMessage(\Throwable $e, string $actionName): string
+    {
+        $raw = $e->getMessage();
+        Log::error("PosAuthClientService::{$actionName} exception: " . $raw, ['exception' => $e]);
+
+        if (stripos($raw, 'curl') !== false || stripos($raw, 'ssl') !== false || stripos($raw, 'certificate') !== false) {
+            return 'Unable to establish a secure connection with the central server. Please verify your internet connection. / Markazi server se mehfooz rabta nahi ho saka. Barah-e-karam internet connection check karein.';
+        }
+
+        if (stripos($raw, 'timed out') !== false || stripos($raw, 'connection refused') !== false) {
+            return 'Server connection timed out. Please check your network and try again. / Server se rabta qaim nahi ho saka. Dobara koshish karein.';
+        }
+
+        return 'An error occurred while communicating with the server. Please try again. / Server se rabte ke doran masla pesh aya. Dobara koshish karein.';
     }
 }

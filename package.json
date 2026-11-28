@@ -86,6 +86,7 @@
         "lightningcss-linux-x64-gnu": "^1.29.1"
     },
     "build": {
+        "electronDist": "node_modules/electron/dist",
         "appId": "com.vegetable.mandi.pos",
         "productName": "Vegetable POS",
         "copyright": "Copyright 2026 Vegetable POS",
@@ -109,11 +110,13 @@
             "server.php",
             "composer.json",
             ".env",
+            "cacert.pem",
             "!node_modules/**/*"
         ],
         "win": {
             "target": "nsis",
             "icon": "public/icon-256.ico",
+            "signAndEditExecutable": false,
             "extraResources": [
                 {
                     "from": "php-win",

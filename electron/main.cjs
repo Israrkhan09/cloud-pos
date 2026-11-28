@@ -13,6 +13,54 @@ const PORT = 8000;
 const HOST = '127.0.0.1';
 const START_URL = `http://${HOST}:${PORT}/amroza`;
 
+// Persistent Desktop Crash Logging
+function logDesktopCrash(err, context = 'Fatal') {
+    try {
+        const userDataDir = app.getPath('userData');
+        const logsDir = path.join(userDataDir, 'logs');
+        if (!fs.existsSync(logsDir)) {
+            fs.mkdirSync(logsDir, { recursive: true });
+        }
+        const crashLogFile = path.join(logsDir, 'desktop-crash.log');
+        const timestamp = new Date().toISOString();
+        const msg = err && err.stack ? err.stack : (err && err.message ? err.message : String(err));
+        fs.appendFileSync(crashLogFile, `[${timestamp}] [${context}] ${msg}\n\n`, 'utf8');
+        console.error(`[Vegetable POS Desktop Crash] [${context}]`, msg);
+    } catch (e) {
+        console.error('Failed to write crash log:', e);
+    }
+}
+
+process.on('uncaughtException', (err) => {
+    logDesktopCrash(err, 'uncaughtException');
+});
+
+process.on('unhandledRejection', (reason) => {
+    logDesktopCrash(reason, 'unhandledRejection');
+});
+
+// Locate Mozilla CA certificate bundle
+function getCaCertPath() {
+    const isWindows = process.platform === 'win32';
+    if (app.isPackaged) {
+        if (isWindows) {
+            const packagedWinCert = path.join(process.resourcesPath, 'php-win', 'cacert.pem');
+            if (fs.existsSync(packagedWinCert)) return packagedWinCert;
+        }
+        const packagedRootCert = path.join(process.resourcesPath, 'cacert.pem');
+        if (fs.existsSync(packagedRootCert)) return packagedRootCert;
+    }
+
+    if (isWindows) {
+        const localWinCert = path.join(__dirname, '..', 'php-win', 'cacert.pem');
+        if (fs.existsSync(localWinCert)) return localWinCert;
+    }
+    const localRootCert = path.join(__dirname, '..', 'cacert.pem');
+    if (fs.existsSync(localRootCert)) return localRootCert;
+
+    return null;
+}
+
 // Check if port 8000 is already active
 function checkServer(timeoutMs = 1000) {
     return new Promise((resolve) => {
@@ -120,11 +168,14 @@ function getAppRoot() {
     return path.join(__dirname, '..');
 }
 
-function runStartupMigrations(phpInfo, appRoot, sharedEnv) {
+function runStartupMigrations(phpInfo, appRoot, sharedEnv, caCertPath) {
     try {
         const migrateArgs = [];
         if (phpInfo.ini && fs.existsSync(phpInfo.ini)) {
             migrateArgs.push('-c', phpInfo.ini);
+        }
+        if (caCertPath) {
+            migrateArgs.push('-d', `curl.cainfo=${caCertPath}`, '-d', `openssl.cafile=${caCertPath}`);
         }
         migrateArgs.push('artisan', 'migrate', '--force');
         console.log('[Vegetable POS Desktop] Running startup database migrations...');
@@ -241,19 +292,24 @@ async function ensureServerRunning() {
         console.log('[Vegetable POS Desktop] Loaded existing Device ID:', deviceId);
     }
 
+    const caCertPath = getCaCertPath();
+    console.log('[Vegetable POS Desktop] CA certificate path:', caCertPath);
+
     const macExtraPath = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
     const sharedEnv = {
         ...process.env,
         DB_DATABASE: dbPath,
         LARAVEL_STORAGE_PATH: storagePath,
         DEVICE_ID: deviceId,
+        SSL_CERT_FILE: caCertPath || '',
+        CURL_CA_BUNDLE: caCertPath || '',
         PATH: isMac
             ? `${macExtraPath}:${process.env.PATH || ''}`
             : process.env.PATH,
     };
 
     // Always auto-run pending database migrations safely before launching or attaching
-    runStartupMigrations(phpInfo, appRoot, sharedEnv);
+    runStartupMigrations(phpInfo, appRoot, sharedEnv, caCertPath);
 
     const isRunning = await checkServer();
     if (isRunning) {
@@ -266,6 +322,9 @@ async function ensureServerRunning() {
     const args = [];
     if (phpInfo.ini && fs.existsSync(phpInfo.ini)) {
         args.push('-c', phpInfo.ini);
+    }
+    if (caCertPath) {
+        args.push('-d', `curl.cainfo=${caCertPath}`, '-d', `openssl.cafile=${caCertPath}`);
     }
     const serverPhp = path.join(appRoot, 'server.php');
     if (fs.existsSync(serverPhp)) {
@@ -403,10 +462,14 @@ function createMainWindow() {
     }
 
     const startTime = Date.now();
+    let hasTransitioned = false;
 
     const transitionToMain = () => {
+        if (hasTransitioned) return;
+        hasTransitioned = true;
         if (splashWindow && !splashWindow.isDestroyed()) {
             splashWindow.close();
+            splashWindow = null;
         }
         if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.show();
@@ -414,6 +477,10 @@ function createMainWindow() {
             mainWindow.focus();
         }
     };
+
+    mainWindow.once('ready-to-show', () => {
+        setTimeout(transitionToMain, 100);
+    });
 
     mainWindow.webContents.on('did-finish-load', () => {
         const currentUrl = mainWindow.webContents.getURL();

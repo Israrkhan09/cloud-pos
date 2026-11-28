@@ -49,7 +49,7 @@ const Index = ({ employees, pagination }: EmployeeIndexProps) => {
                                     />
                                     <AvatarFallback className="text-2xl">
                                         <Icon
-                                            name="UserSoundIcon"
+                                            name="User"
                                             weight="duotone"
                                         />
                                     </AvatarFallback>
@@ -81,7 +81,16 @@ const Index = ({ employees, pagination }: EmployeeIndexProps) => {
                 id: "joined_at",
                 accessorKey: "joined_at",
                 header: "Joined At",
-                cell: ({ row }) => <div className="capitalize">{format(row.getValue("joined_at"), 'PPP')}</div>,
+                cell: ({ row }) => {
+                    const rawDate = row.getValue("joined_at");
+                    if (!rawDate) return <div className="text-gray-400">-</div>;
+                    try {
+                        const parsed = new Date(rawDate as string);
+                        return <div className="capitalize">{isNaN(parsed.getTime()) ? String(rawDate) : format(parsed, 'PPP')}</div>;
+                    } catch {
+                        return <div className="capitalize">{String(rawDate)}</div>;
+                    }
+                },
             },
             {
                 id: "status",

@@ -7,7 +7,12 @@ export interface IconProps extends PhosphorIconProps {
 }
 
 const Icon: React.FC<IconProps> = ({ name, ...props }) => {
-    const DynamicIcon = PhosphorIcons[name] as React.FC<PhosphorIconProps>;
+    let DynamicIcon = PhosphorIcons[name] as React.FC<PhosphorIconProps> | undefined;
+
+    if (!DynamicIcon && typeof name === 'string' && name.endsWith('Icon')) {
+        const strippedName = name.replace(/Icon$/, '') as keyof typeof PhosphorIcons;
+        DynamicIcon = PhosphorIcons[strippedName] as React.FC<PhosphorIconProps> | undefined;
+    }
 
     if (!DynamicIcon) {
         console.warn(`Icon "${name}" not found in Phosphor Icons.`);
