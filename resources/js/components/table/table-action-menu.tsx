@@ -1,5 +1,5 @@
 import React from "react"
-import * as PhosphorIcons from '@phosphor-icons/react'
+import type * as PhosphorIcons from '@phosphor-icons/react'
 import {
     DropdownMenu,
     DropdownMenuContent,

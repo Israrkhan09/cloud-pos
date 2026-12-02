@@ -1,17 +1,38 @@
 const { app, BrowserWindow, Menu } = require('electron');
 const path = require('path');
 const http = require('http');
+const net = require('net');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const crypto = require('crypto');
 const os = require('os');
 
+// Windows Taskbar & Shortcut Identity: sets consistent green V icon on taskbar
+if (process.platform === 'win32') {
+    app.setAppUserModelId('com.vegetablepos.desktop');
+}
+
 let mainWindow = null;
 let splashWindow = null;
 let phpProcess = null;
-const PORT = 8000;
+let PORT = 8000;
 const HOST = '127.0.0.1';
-const START_URL = `http://${HOST}:${PORT}/amroza`;
+let START_URL = `http://${HOST}:${PORT}/amroza`;
+
+// Locate application icon reliably across packaged and development modes
+function getAppIconPath() {
+    const isWindows = process.platform === 'win32';
+    const iconFile = isWindows ? 'icon-256.ico' : 'icon-512.png';
+    const candidates = [
+        path.join(__dirname, '..', 'public', iconFile),
+        path.join(process.resourcesPath, 'app', 'public', iconFile),
+        path.join(process.resourcesPath, 'public', iconFile),
+    ];
+    for (const cand of candidates) {
+        if (fs.existsSync(cand)) return cand;
+    }
+    return undefined;
+}
 
 // Persistent Desktop Crash Logging
 function logDesktopCrash(err, context = 'Fatal') {
@@ -61,11 +82,24 @@ function getCaCertPath() {
     return null;
 }
 
-// Check if port 8000 is already active
-function checkServer(timeoutMs = 1000) {
+// Check if a specific TCP port is completely free to bind
+function isPortAvailable(port, host = '127.0.0.1') {
     return new Promise((resolve) => {
-        const req = http.get(`http://${HOST}:${PORT}`, (res) => {
-            resolve(true);
+        const srv = net.createServer();
+        srv.once('error', () => resolve(false));
+        srv.once('listening', () => {
+            srv.close(() => resolve(true));
+        });
+        srv.listen(port, host);
+    });
+}
+
+// Check if a running server on port responds to HTTP requests (uses lightweight /up health endpoint)
+function checkServerOnPort(port, timeoutMs = 800) {
+    return new Promise((resolve) => {
+        const req = http.get(`http://${HOST}:${port}/up`, (res) => {
+            res.resume();
+            resolve(res.statusCode < 500);
         });
         req.on('error', () => resolve(false));
         req.setTimeout(timeoutMs, () => {
@@ -73,6 +107,36 @@ function checkServer(timeoutMs = 1000) {
             resolve(false);
         });
     });
+}
+
+// Dynamically resolve working port to prevent "port 8000 already in use" crashes
+async function resolveWorkingPort(preferredPort = 8000) {
+    // 1. Is preferred port free?
+    if (await isPortAvailable(preferredPort)) {
+        return preferredPort;
+    }
+
+    // 2. Is preferred port already running our healthy POS server?
+    const isLive = await checkServerOnPort(preferredPort, 800);
+    if (isLive) {
+        console.log(`[Vegetable POS Desktop] Reusing active server on port ${preferredPort}`);
+        return preferredPort;
+    }
+
+    // 3. Port is occupied by another process; find next available free port between 8001 and 8080
+    for (let p = 8001; p <= 8080; p++) {
+        if (await isPortAvailable(p)) {
+            console.log(`[Vegetable POS Desktop] Dynamically selected free port: ${p}`);
+            return p;
+        }
+    }
+
+    return preferredPort;
+}
+
+// Check if active server on PORT responds
+function checkServer(timeoutMs = 1000) {
+    return checkServerOnPort(PORT, timeoutMs);
 }
 
 // Find PHP executable (Windows portable PHP, macOS Homebrew/System PHP, local, etc.)
@@ -168,8 +232,33 @@ function getAppRoot() {
     return path.join(__dirname, '..');
 }
 
-function runStartupMigrations(phpInfo, appRoot, sharedEnv, caCertPath) {
+function getMigrationsFingerprint(appRoot) {
     try {
+        const migDir = path.join(appRoot, 'database', 'migrations');
+        if (!fs.existsSync(migDir)) return '';
+        const files = fs.readdirSync(migDir).filter((f) => f.endsWith('.php')).sort();
+        return crypto.createHash('md5').update(files.join('|')).digest('hex');
+    } catch {
+        return '';
+    }
+}
+
+function runStartupMigrations(phpInfo, appRoot, sharedEnv, caCertPath, dbPath, storagePath) {
+    try {
+        const fingerprint = getMigrationsFingerprint(appRoot);
+        const stampFile = path.join(storagePath, 'app', 'migrations_stamp.json');
+
+        // Fast-path: Skip expensive PHP CLI migration boot when DB exists and migration set is unchanged
+        if (fingerprint && fs.existsSync(dbPath) && fs.statSync(dbPath).size > 0 && fs.existsSync(stampFile)) {
+            try {
+                const stamp = JSON.parse(fs.readFileSync(stampFile, 'utf8'));
+                if (stamp && stamp.fingerprint === fingerprint && stamp.dbPath === dbPath) {
+                    console.log('[Vegetable POS Desktop] Migrations already up to date (fast startup).');
+                    return;
+                }
+            } catch {}
+        }
+
         const migrateArgs = [];
         if (phpInfo.ini && fs.existsSync(phpInfo.ini)) {
             migrateArgs.push('-c', phpInfo.ini);
@@ -191,6 +280,13 @@ function runStartupMigrations(phpInfo, appRoot, sharedEnv, caCertPath) {
             console.error('[Vegetable POS Desktop] Startup migration failed with exit code ' + migResult.status + ':', migResult.stderr?.toString());
         } else {
             console.log('[Vegetable POS Desktop] Startup database migrations completed successfully (code 0).');
+            if (fingerprint) {
+                try {
+                    const dir = path.dirname(stampFile);
+                    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+                    fs.writeFileSync(stampFile, JSON.stringify({ fingerprint, dbPath, updatedAt: new Date().toISOString() }), 'utf8');
+                } catch {}
+            }
         }
     } catch (migErr) {
         console.warn('[Vegetable POS Desktop] Startup migration warning:', migErr);
@@ -217,18 +313,34 @@ async function ensureServerRunning() {
             fs.mkdirSync(userDataDir, { recursive: true });
         }
 
-        // 1. Database in writable AppData / userData
-        const userDbPath = path.join(userDataDir, 'database.sqlite');
-        if (!fs.existsSync(userDbPath) && fs.existsSync(dbPath)) {
-            try {
-                fs.copyFileSync(dbPath, userDbPath);
-                console.log('[Vegetable POS Desktop] Seeded SQLite database to userData:', userDbPath);
-            } catch (e) {
-                console.error('[Vegetable POS Desktop] Failed to copy database to userData:', e);
+        // 1. Database in writable AppData / userData (or custom realtime path via db-path.json)
+        let customDbPath = null;
+        try {
+            const dbPathConfig = path.join(userDataDir, 'db-path.json');
+            if (fs.existsSync(dbPathConfig)) {
+                const parsed = JSON.parse(fs.readFileSync(dbPathConfig, 'utf8'));
+                if (parsed && typeof parsed.dbPath === 'string' && fs.existsSync(parsed.dbPath)) {
+                    customDbPath = parsed.dbPath;
+                }
             }
-        }
-        if (fs.existsSync(userDbPath)) {
-            dbPath = userDbPath;
+        } catch (e) {}
+
+        if (customDbPath) {
+            dbPath = customDbPath;
+            console.log('[Vegetable POS Desktop] Using configured realtime database path:', dbPath);
+        } else {
+            const userDbPath = path.join(userDataDir, 'database.sqlite');
+            if (!fs.existsSync(userDbPath) && fs.existsSync(dbPath)) {
+                try {
+                    fs.copyFileSync(dbPath, userDbPath);
+                    console.log('[Vegetable POS Desktop] Seeded SQLite database to userData:', userDbPath);
+                } catch (e) {
+                    console.error('[Vegetable POS Desktop] Failed to copy database to userData:', e);
+                }
+            }
+            if (fs.existsSync(userDbPath)) {
+                dbPath = userDbPath;
+            }
         }
 
         // 2. Storage in writable AppData / userData
@@ -298,6 +410,10 @@ async function ensureServerRunning() {
     const macExtraPath = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
     const sharedEnv = {
         ...process.env,
+        APP_DEBUG: 'false',
+        LOG_LEVEL: 'error',
+        SESSION_DRIVER: 'file',
+        CACHE_STORE: 'file',
         DB_DATABASE: dbPath,
         LARAVEL_STORAGE_PATH: storagePath,
         DEVICE_ID: deviceId,
@@ -308,16 +424,21 @@ async function ensureServerRunning() {
             : process.env.PATH,
     };
 
-    // Always auto-run pending database migrations safely before launching or attaching
-    runStartupMigrations(phpInfo, appRoot, sharedEnv, caCertPath);
+    // Auto-run pending database migrations only when DB is fresh or migration set changed
+    runStartupMigrations(phpInfo, appRoot, sharedEnv, caCertPath, dbPath, storagePath);
+
+    // Dynamically resolve free or active port to eliminate port conflict errors
+    PORT = await resolveWorkingPort(8000);
+    START_URL = `http://${HOST}:${PORT}/amroza`;
+    console.log(`[Vegetable POS Desktop] Selected host port: ${HOST}:${PORT}`);
 
     const isRunning = await checkServer();
     if (isRunning) {
-        console.log('[Vegetable POS Desktop] PHP server is already running on port ' + PORT);
+        console.log('[Vegetable POS Desktop] Reusing healthy POS server on port ' + PORT);
         return true;
     }
 
-    console.log('[Vegetable POS Desktop] Starting local PHP server process...');
+    console.log(`[Vegetable POS Desktop] Starting local PHP server on ${HOST}:${PORT}...`);
 
     const args = [];
     if (phpInfo.ini && fs.existsSync(phpInfo.ini)) {
@@ -335,22 +456,35 @@ async function ensureServerRunning() {
 
     phpProcess = spawn(phpInfo.binary, args, {
         cwd: appRoot,
-        stdio: 'ignore',
+        stdio: ['ignore', 'ignore', 'pipe'],
         windowsHide: true,
         shell: false,
         env: sharedEnv
     });
 
+    if (phpProcess.stderr) {
+        phpProcess.stderr.on('data', (d) => {
+            const errStr = d.toString();
+            // Ignore routine PHP built-in server access log lines (Accepted/Closing/[200]/[302]/[304])
+            // to prevent synchronous disk I/O overhead on every HTTP request.
+            if (/(Fatal error|Parse error|Uncaught |Exception|PHP Warning:|PHP Error:)/i.test(errStr)) {
+                console.error('[Vegetable POS PHP Error]', errStr);
+                logDesktopCrash(new Error(errStr), 'PhpProcessError');
+            }
+        });
+    }
+
     phpProcess.on('error', (err) => {
         console.error('[Vegetable POS Desktop] Failed to start PHP server:', err);
+        logDesktopCrash(err, 'PhpSpawnError');
     });
 
-    // Poll until server responds (up to 20 seconds)
-    for (let i = 0; i < 40; i++) {
-        await new Promise((r) => setTimeout(r, 500));
-        const up = await checkServer();
+    // Fast poll until server responds (100ms interval, up to 15 seconds)
+    for (let i = 0; i < 150; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        const up = await checkServer(500);
         if (up) {
-            console.log('[Vegetable POS Desktop] PHP server is ready!');
+            console.log(`[Vegetable POS Desktop] PHP server is ready on port ${PORT}!`);
             return true;
         }
     }
@@ -360,6 +494,7 @@ async function ensureServerRunning() {
 
 // 1. Create Splash Screen Window
 function createSplashWindow() {
+    const iconPath = getAppIconPath();
     splashWindow = new BrowserWindow({
         width: 480,
         height: 320,
@@ -368,7 +503,8 @@ function createSplashWindow() {
         resizable: false,
         center: true,
         alwaysOnTop: true,
-        skipTaskbar: true,
+        skipTaskbar: false,
+        icon: iconPath,
         backgroundColor: '#00000000',
         webPreferences: {
             nodeIntegration: false,
@@ -385,10 +521,8 @@ function createSplashWindow() {
 
 // 2. Create Main Application Window
 function createMainWindow() {
-    const isWindows = process.platform === 'win32';
     const isMac = process.platform === 'darwin';
-    const iconFile = isWindows ? 'icon-256.ico' : 'icon-512.png';
-    const iconPath = path.join(__dirname, '..', 'public', iconFile);
+    const iconPath = getAppIconPath();
 
     mainWindow = new BrowserWindow({
         width: 1366,
@@ -396,7 +530,7 @@ function createMainWindow() {
         minWidth: 1024,
         minHeight: 700,
         title: 'Vegetable POS',
-        icon: fs.existsSync(iconPath) ? iconPath : undefined,
+        icon: iconPath,
         autoHideMenuBar: !isMac,
         backgroundColor: '#ffffff',
         show: false, // Hidden until splash finishes
@@ -479,7 +613,7 @@ function createMainWindow() {
     };
 
     mainWindow.once('ready-to-show', () => {
-        setTimeout(transitionToMain, 100);
+        transitionToMain();
     });
 
     mainWindow.webContents.on('did-finish-load', () => {
@@ -550,16 +684,20 @@ app.whenReady().then(async () => {
     });
 });
 
-// Clean shutdown: terminate spawned PHP process
+// Clean shutdown: terminate spawned PHP process and all child processes
 function cleanup() {
-    if (phpProcess) {
+    if (phpProcess && phpProcess.pid) {
         try {
-            console.log('[Vegetable POS Desktop] Stopping local PHP process...');
-            phpProcess.kill();
-            phpProcess = null;
+            console.log('[Vegetable POS Desktop] Terminating local PHP process PID:', phpProcess.pid);
+            if (process.platform === 'win32') {
+                spawnSync('taskkill', ['/F', '/T', '/PID', String(phpProcess.pid)], { windowsHide: true });
+            } else {
+                phpProcess.kill('SIGTERM');
+            }
         } catch (e) {
-            // ignore
+            console.error('[Vegetable POS Desktop] Process cleanup error:', e);
         }
+        phpProcess = null;
     }
 }
 

@@ -19,6 +19,31 @@ class ExpiryGiftsController extends Controller
         $currentTab = $request->query('tab', 'expiry'); // 'expiry' or 'gifts'
         $selectedLotId = $request->query('lot_id');
 
+        // 1. Auto-synchronize tenant active produce items to ExpiryLots if not already created
+        $activeItems = Item::where('status', 'active')->get();
+        foreach ($activeItems as $item) {
+            $hasLot = ExpiryLot::where('item_id', $item->id)->exists();
+            if (!$hasLot) {
+                $shelfDays = (int) ($item->shelf_life_days ?: 7);
+                $lotCode = strtoupper(substr($item->code ?: ($item->name_en ?: 'LOT'), 0, 3)) . '-' . (1000 + $item->id);
+                $initialStock = !empty($item->current_stock) && $item->current_stock > 0 ? (float) $item->current_stock : 100;
+                $rate = (float) ($item->default_rate ?: ($item->purchase_rate ?: 90));
+
+                ExpiryLot::create([
+                    'item_id' => $item->id,
+                    'item_name' => $item->name_en ?: ($item->name_ur ?: 'Produce Item'),
+                    'lot_code' => $lotCode,
+                    'arrival_date' => now()->toDateString(),
+                    'expiry_at' => now()->addDays($shelfDays),
+                    'quantity' => $initialStock,
+                    'unit' => $item->unit ?: 'kg',
+                    'rate' => $rate,
+                    'nuqsan' => $initialStock * $rate,
+                    'status' => 'fresh',
+                ]);
+            }
+        }
+
         $lots = ExpiryLot::orderBy('expiry_at', 'asc')->get();
 
         // Calculate Expiry Top Cards
@@ -43,29 +68,26 @@ class ExpiryGiftsController extends Controller
         $card3dQty = $expire3dLots->sum('quantity');
         $card3dCount = $expire3dLots->count();
 
-        // Current Month Wastage
+        // Current Month Wastage (Genuine Calculation, No Hardcoded Fallback)
         $currentMonthWastage = Wastage::whereMonth('date', $now->month)
             ->whereYear('date', $now->year)
-            ->sum('loss_amount');
-        if ($currentMonthWastage == 0) {
-            $currentMonthWastage = 34500;
-        }
+            ->sum('loss_amount') ?: 0;
 
-        $wastagePercent = '2.8%';
+        $totalLotsNuqsan = $lots->sum('nuqsan');
+        $wastagePercent = ($totalLotsNuqsan + $currentMonthWastage) > 0
+            ? round(($currentMonthWastage / ($totalLotsNuqsan + $currentMonthWastage)) * 100, 1) . '%'
+            : '0.0%';
 
-        // Gifts Data
+        // Gifts Data (Genuine Calculation, No Hardcoded Fallback)
         $gifts = Gift::orderBy('date', 'desc')->orderBy('id', 'desc')->get();
         $currentMonthGifts = Gift::whereMonth('date', $now->month)
             ->whereYear('date', $now->year)
-            ->sum('value');
-        if ($currentMonthGifts == 0) {
-            $currentMonthGifts = 12500;
-        }
+            ->sum('value') ?: 0;
 
         $monthlyBudget = 20000;
         $budgetBaaki = max(0, $monthlyBudget - $currentMonthGifts);
 
-        // Top Gift Recipients
+        // Top Gift Recipients (Genuine Calculation, Empty if no gifts recorded)
         $topRecipients = Gift::whereMonth('date', $now->month)
             ->whereYear('date', $now->year)
             ->select('recipient_name', DB::raw('SUM(value) as total_val'))
@@ -79,14 +101,6 @@ class ExpiryGiftsController extends Controller
                     'value' => (float) $r->total_val,
                 ];
             });
-
-        if ($topRecipients->isEmpty()) {
-            $topRecipients = collect([
-                ['name' => 'Karachi Fresh Store', 'value' => 4000],
-                ['name' => 'Baloch Trading Co', 'value' => 3500],
-                ['name' => 'Ch. Imran', 'value' => 2500],
-            ]);
-        }
 
         // Fresh lots available for gifts
         $freshLots = $lots->filter(function ($l) {

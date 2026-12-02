@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { router } from "@inertiajs/react";
 import { toast } from "sonner";
-import * as PhosphorIcons from "@phosphor-icons/react";
+import type * as PhosphorIcons from "@phosphor-icons/react";
 
 import ActionMenu from "@/components/table/table-action-menu";
 import { Checkbox } from "@/components/ui/checkbox"

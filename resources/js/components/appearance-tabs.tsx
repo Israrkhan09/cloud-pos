@@ -1,7 +1,7 @@
 import { Appearance, useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
 import { HTMLAttributes } from 'react';
-import * as PhosphorIcons from '@phosphor-icons/react';
+import type * as PhosphorIcons from '@phosphor-icons/react';
 import Icon from '@/components/ui/icon';
 
 export default function AppearanceToggleTab({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {

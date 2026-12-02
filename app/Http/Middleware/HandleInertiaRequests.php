@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Currency;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
 
@@ -53,11 +54,15 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
             ],
             'ziggy' => fn(): array => [
-                ...(new Ziggy)->toArray(),
+                ...Cache::remember('pos_ziggy_routes_v1_' . $request->getSchemeAndHttpHost(), 600, fn() => (new Ziggy)->toArray()),
                 'location' => $request->url(),
             ],
             'business' => fn() => app(\App\Services\TenantContext::class)->getBusinessSummary(),
-            'currencySymbol' => fn(): string => Currency::where('is_current', true)->first()?->label ?? 'Rs',
+            'currencySymbol' => fn(): string => Cache::remember(
+                'pos_currency_symbol_' . (app(\App\Services\TenantContext::class)->getBusinessId() ?: 'default'),
+                600,
+                fn() => Currency::where('is_current', true)->first()?->label ?? 'Rs'
+            ),
             'locale' => fn(): string => $request->user()?->locale ?? session('locale', 'en'),
             'showLegacyPos' => config('jkc.show_legacy_pos', false),
             'jkcBranding' => config('jkc.company'),

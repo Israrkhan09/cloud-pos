@@ -159,7 +159,7 @@ export default function Dashboard() {
     const handleRangeChange = (r: 'today' | 'yesterday' | 'week' | 'month', label: string) => {
         setRange(r);
         router.get('/dashboard', { range: r }, {
-            preserveState: true,
+            preserveState: false,
             preserveScroll: true,
             replace: true,
             onSuccess: () => {
@@ -214,7 +214,7 @@ export default function Dashboard() {
                             {isUrdu ? 'ڈیش بورڈ' : 'Dashboard'}
                         </h1>
                         <p className={`text-xs text-[#68736b] dark:text-[#8b968e] mt-0.5 ${isUrdu ? 'font-nastaliq' : ''}`}>
-                            {formattedDate}
+                            {(pageProps.rangeLabels && (isUrdu ? pageProps.rangeLabels.dateSubtitleUr : pageProps.rangeLabels.dateSubtitle)) || formattedDate}
                         </p>
                     </div>
 

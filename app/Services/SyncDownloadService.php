@@ -155,6 +155,15 @@ class SyncDownloadService
                 ];
             }
 
+            // Strict tenant defense: only process events belonging to the active business
+            $activeBusinessId = app(\App\Services\TenantContext::class)->getBusinessId();
+            if (!empty($activeBusinessId)) {
+                $events = array_values(array_filter($events, function ($ev) use ($activeBusinessId) {
+                    $evBiz = $ev['business_id'] ?? ($ev['payload']['business_id'] ?? null);
+                    return empty($evBiz) || $evBiz === $activeBusinessId;
+                }));
+            }
+
             // Materialize incoming remote events into local SQLite business tables
             $result = $this->eventProcessor->processBatch($events);
 
@@ -273,27 +282,22 @@ class SyncDownloadService
             if ($dbCursor !== null && is_numeric($dbCursor)) {
                 return (int) $dbCursor;
             }
-
-            // Fallback to legacy unscoped cursor if business-specific key not yet initialized
-            if ($metaKey !== 'sync_download_cursor') {
-                $legacyCursor = Option::where('meta_key', 'sync_download_cursor')->value('meta_value');
-                if ($legacyCursor !== null && is_numeric($legacyCursor)) {
-                    return (int) $legacyCursor;
-                }
-            }
         } catch (\Throwable) {
             // Options table may not be ready
         }
 
-        // 2. Check storage file
+        // 2. Check storage file (strictly scoped by businessId when present)
         try {
             $filePath = storage_path('app/sync_cursor.json');
             if (File::exists($filePath)) {
                 $data = json_decode(File::get($filePath), true);
                 $bizId = $businessId ?: app(\App\Services\TenantContext::class)->getBusinessId();
 
-                if ($bizId && isset($data['cursors'][$bizId]) && is_numeric($data['cursors'][$bizId])) {
-                    return (int) $data['cursors'][$bizId];
+                if ($bizId) {
+                    if (isset($data['cursors'][$bizId]) && is_numeric($data['cursors'][$bizId])) {
+                        return (int) $data['cursors'][$bizId];
+                    }
+                    return 0;
                 }
 
                 if (isset($data['cursor']) && is_numeric($data['cursor'])) {

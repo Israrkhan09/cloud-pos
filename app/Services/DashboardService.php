@@ -50,6 +50,8 @@ class DashboardService
                     'recoveryTitleUr' => 'کل کی وصولی',
                     'compText' => 'vs day before',
                     'compTextUr' => 'پچھلے دن کے مقابلے',
+                    'dateSubtitle' => 'Yesterday (' . date('d M Y', strtotime('-1 day')) . ')',
+                    'dateSubtitleUr' => 'گزشتہ کل (' . date('d M Y', strtotime('-1 day')) . ')',
                 ];
                 break;
 
@@ -67,6 +69,8 @@ class DashboardService
                     'recoveryTitleUr' => 'اس ہفتے کی وصولی',
                     'compText' => 'vs last week',
                     'compTextUr' => 'پچھلے ہفتے کے مقابلے',
+                    'dateSubtitle' => 'This Week (' . date('d M', strtotime('-6 days')) . ' - ' . date('d M Y') . ')',
+                    'dateSubtitleUr' => 'اس ہفتے (' . date('d M', strtotime('-6 days')) . ' تا ' . date('d M Y') . ')',
                 ];
                 break;
 
@@ -84,6 +88,8 @@ class DashboardService
                     'recoveryTitleUr' => 'اس مہینے کی وصولی',
                     'compText' => 'vs last month',
                     'compTextUr' => 'پچھلے مہینے کے مقابلے',
+                    'dateSubtitle' => 'This Month (' . date('01 M') . ' - ' . date('d M Y') . ')',
+                    'dateSubtitleUr' => 'اس مہینے (' . date('01 M') . ' تا ' . date('d M Y') . ')',
                 ];
                 break;
 
@@ -102,6 +108,8 @@ class DashboardService
                     'recoveryTitleUr' => 'آج کی وصولی',
                     'compText' => 'vs yesterday',
                     'compTextUr' => 'پچھلے دن کے مقابلے',
+                    'dateSubtitle' => date('l, d F Y'),
+                    'dateSubtitleUr' => date('l, d F Y'),
                 ];
                 break;
         }
@@ -412,16 +420,8 @@ class DashboardService
         $sales = AmrozaSale::with(['merchant', 'item'])
             ->whereBetween('date', [$dates['start'], $dates['end']])
             ->orderBy('id', 'desc')
-            ->limit(5)
+            ->limit(10)
             ->get();
-
-        // If no sales in range, fallback to latest overall entries
-        if ($sales->isEmpty()) {
-            $sales = AmrozaSale::with(['merchant', 'item'])
-                ->orderBy('id', 'desc')
-                ->limit(5)
-                ->get();
-        }
 
         return $sales->map(function ($s) {
             $isCash = $s->payment_type === 'naqdi' || $s->payment_type === 'cash';

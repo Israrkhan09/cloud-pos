@@ -656,12 +656,18 @@ export default function ExpiryGiftsPage({
                                         {isUrdu ? 'سب سے زیادہ تحفہ لینے والے' : 'Top Gift Recipients'}
                                     </span>
                                     <div className="mt-2 space-y-1 text-xs font-semibold text-[#111827]">
-                                        {giftSummary.top_recipients.map((r, i) => (
-                                            <div key={i} className="flex items-center justify-between">
-                                                <span>{i + 1}. {r.name}</span>
-                                                <span className="font-bold text-[#14532d] font-mono">{formatNum(r.value)}</span>
+                                        {giftSummary.top_recipients && giftSummary.top_recipients.length > 0 ? (
+                                            giftSummary.top_recipients.map((r, i) => (
+                                                <div key={i} className="flex items-center justify-between">
+                                                    <span>{i + 1}. {r.name}</span>
+                                                    <span className="font-bold text-[#14532d] font-mono">{formatNum(r.value)}</span>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="text-gray-400 text-xs italic py-1 font-normal">
+                                                {isUrdu ? 'کوئی تحفہ ریکارڈ نہیں' : 'No gift recipients this month'}
                                             </div>
-                                        ))}
+                                        )}
                                     </div>
                                 </div>
                             </div>

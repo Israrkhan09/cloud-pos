@@ -4,6 +4,7 @@ import Icon from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import { type BreadcrumbItem as BreadcrumbItemType } from '@/types';
 import { LanguageToggle } from '@/components/app/language-toggle';
+import { NotificationPopover } from '@/components/app/notification-popover';
 import { useTranslation } from 'react-i18next';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { GlobalSearchDialog } from '@/components/app/global-search-dialog';
@@ -76,11 +77,8 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
                     {/* Language toggle */}
                     <LanguageToggle />
 
-                    {/* Notifications with red indicator dot */}
-                    <Button variant="ghost" size="icon" className="relative size-8 text-[#68736b] hover:text-[#1a211c] hover:bg-[#e2e8e2] rounded-lg cursor-pointer" title="Notifications">
-                        <Icon name="Bell" className="size-4.5" />
-                        <span className="absolute top-1.5 end-1.5 size-2 rounded-full bg-[#b42318] ring-2 ring-white" />
-                    </Button>
+                    {/* Notifications popover with real alert items */}
+                    <NotificationPopover />
 
                     {/* Highly Visible Dedicated Logout Button */}
                     <Button

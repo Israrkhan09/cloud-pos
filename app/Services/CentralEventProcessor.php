@@ -451,16 +451,22 @@ class CentralEventProcessor
         string $entityUuid,
         array $attributes
     ): array {
+        $businessId = $attributes['business_id'] ?? null;
+
         switch ($entityType) {
             case 'FarmerMark':
-                // Composite unique constraint: (farmer_id, code)
+                // Composite unique constraint: (farmer_id, code) scoped strictly by business_id
                 $farmerId = $attributes['farmer_id'] ?? null;
                 $code = $attributes['code'] ?? null;
 
                 if ($farmerId !== null && $code !== null) {
-                    $existingMark = \App\Models\FarmerMark::where('farmer_id', $farmerId)
-                        ->where('code', $code)
-                        ->first();
+                    $markQuery = \App\Models\FarmerMark::withoutGlobalScopes()
+                        ->where('farmer_id', $farmerId)
+                        ->where('code', $code);
+                    if (!empty($businessId)) {
+                        $markQuery->where('business_id', $businessId);
+                    }
+                    $existingMark = $markQuery->first();
 
                     if ($existingMark) {
                         // Adopt the UUID from the client directly in database
@@ -474,9 +480,13 @@ class CentralEventProcessor
                 break;
 
             case 'Merchant':
-                // Protected Naqdi merchant (code 1)
+                // Protected Naqdi merchant (code 1) scoped strictly to the same business_id
                 if (isset($attributes['code']) && (int) $attributes['code'] === 1) {
-                    $naqdi = \App\Models\Merchant::where('code', 1)->first();
+                    $naqdiQuery = \App\Models\Merchant::withoutGlobalScopes()->where('code', 1);
+                    if (!empty($businessId)) {
+                        $naqdiQuery->where('business_id', $businessId);
+                    }
+                    $naqdi = $naqdiQuery->first();
                     if ($naqdi) {
                         DB::table('merchants')->where('id', $naqdi->id)->update(['uuid' => $entityUuid]);
                         $naqdi->refresh();
@@ -486,21 +496,35 @@ class CentralEventProcessor
                     }
                 }
 
-                // If code is already taken on central by a different merchant
+                // If code is already taken within the same business by a different merchant
                 if (isset($attributes['code'])) {
-                    $codeTaken = \App\Models\Merchant::where('code', $attributes['code'])->exists();
-                    if ($codeTaken) {
-                        $attributes['code'] = ((int) \App\Models\Merchant::max('code')) + 1;
+                    $codeQuery = \App\Models\Merchant::withoutGlobalScopes()->where('code', $attributes['code']);
+                    if (!empty($businessId)) {
+                        $codeQuery->where('business_id', $businessId);
+                    }
+                    if ($codeQuery->exists()) {
+                        $maxQuery = \App\Models\Merchant::withoutGlobalScopes();
+                        if (!empty($businessId)) {
+                            $maxQuery->where('business_id', $businessId);
+                        }
+                        $attributes['code'] = ((int) $maxQuery->max('code')) + 1;
                     }
                 }
                 break;
 
             case 'Farmer':
-                // If code is already taken on central by a different farmer
+                // If code is already taken within the same business by a different farmer
                 if (isset($attributes['code'])) {
-                    $codeTaken = \App\Models\Farmer::where('code', $attributes['code'])->exists();
-                    if ($codeTaken) {
-                        $attributes['code'] = ((int) \App\Models\Farmer::max('code')) + 1;
+                    $codeQuery = \App\Models\Farmer::withoutGlobalScopes()->where('code', $attributes['code']);
+                    if (!empty($businessId)) {
+                        $codeQuery->where('business_id', $businessId);
+                    }
+                    if ($codeQuery->exists()) {
+                        $maxQuery = \App\Models\Farmer::withoutGlobalScopes();
+                        if (!empty($businessId)) {
+                            $maxQuery->where('business_id', $businessId);
+                        }
+                        $attributes['code'] = ((int) $maxQuery->max('code')) + 1;
                     }
                 }
                 break;

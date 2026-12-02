@@ -987,87 +987,7 @@ export default function AmrozaIndex({
                                 )}
                             </div>
 
-                            {/* 1. Gahak (Customer) Dropdown - Full Width at Very Top, No Date Field */}
-                            <div ref={buyerContainerRef} className="space-y-1">
-                                <label className="block text-xs font-bold text-gray-700">
-                                    {isUrdu ? t('amroza_page.customer_label') : 'Customer *'}
-                                </label>
-                                <div className="relative">
-                                    <Input
-                                        value={buyerSearchQuery}
-                                        onChange={e => {
-                                            setBuyerSearchQuery(e.target.value);
-                                            setBuyerDropdownOpen(true);
-                                            if (!e.target.value.trim()) {
-                                                setSelectedMerchantId('');
-                                            }
-                                        }}
-                                        onClick={() => setBuyerDropdownOpen(true)}
-                                        placeholder={isUrdu ? t('amroza_page.customer_placeholder') : 'Search customer by code or name...'}
-                                        className="h-10 rounded-xl border-gray-200 px-3 pe-8 text-xs md:text-sm bg-white text-gray-900 placeholder:text-gray-400 focus:border-[#1e713e] shadow-xs"
-                                    />
-                                    {selectedMerchant ? (
-                                        <button
-                                            type="button"
-                                            onClick={handleClearBuyer}
-                                            className="absolute end-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
-                                            title={isUrdu ? 'گاہک صاف کریں' : 'Clear Customer'}
-                                        >
-                                            <Icon name="X" className="size-3.5" />
-                                        </button>
-                                    ) : (
-                                        <Icon name="MagnifyingGlass" className="size-4 text-gray-400 absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                    )}
-
-                                    {/* Dropdown Options */}
-                                    {buyerDropdownOpen && (
-                                        <div className="absolute z-50 start-0 end-0 mt-1 max-h-52 overflow-y-auto bg-white rounded-xl border border-gray-200 shadow-xl divide-y divide-gray-100">
-                                            {filteredMerchants.length === 0 ? (
-                                                <div className="p-3 text-xs text-gray-500 text-center">
-                                                    {isUrdu ? 'کوئی گاہک نہیں ملا' : 'Koi gahak nahi mila'}
-                                                </div>
-                                            ) : (
-                                                filteredMerchants.map(m => (
-                                                    <button
-                                                        key={m.id}
-                                                        type="button"
-                                                        onMouseDown={(e) => {
-                                                            e.preventDefault();
-                                                            handleSelectBuyer(m);
-                                                        }}
-                                                        className="w-full text-start px-3.5 py-2 text-xs hover:bg-emerald-50/60 flex items-center justify-between gap-2 cursor-pointer transition-colors"
-                                                    >
-                                                        <div className="flex items-center gap-2 truncate">
-                                                            <span className="font-bold text-gray-900 bg-gray-100 px-1.5 py-0.5 rounded text-xs font-mono">
-                                                                #{m.code}
-                                                            </span>
-                                                            <span className="font-semibold text-gray-800 truncate">
-                                                                {isUrdu ? (m.name_ur || m.name_en) : (m.name_en || m.name_ur)}
-                                                            </span>
-                                                        </div>
-                                                        <span className="text-gray-600 shrink-0 text-xs font-semibold tabular-nums">
-                                                            {isUrdu ? 'بقایا:' : 'Balance:'} Rs. {Number(m.current_balance).toLocaleString()}
-                                                        </span>
-                                                    </button>
-                                                ))
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-
-                                {selectedMerchant && (
-                                    <div className="flex items-center justify-between text-xs px-1 text-gray-600 pt-0.5">
-                                        <span className="font-semibold text-gray-900 truncate">
-                                            {isUrdu ? 'منتخب شدہ:' : 'Selected:'} #{selectedMerchant.code} - {isUrdu ? (selectedMerchant.name_ur || selectedMerchant.name_en) : (selectedMerchant.name_en || selectedMerchant.name_ur)}
-                                        </span>
-                                        <span className="font-bold text-emerald-800 tabular-nums shrink-0">
-                                            {isUrdu ? 'بقایا:' : 'Balance:'} Rs. {Number(selectedMerchant.current_balance).toLocaleString()}
-                                        </span>
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* 2. Sabzi Table (Sabzi, Miqdar, Rate, Kul) */}
+                            {/* 1. Sabzi Table (Item, Quantity, Rate, Total) - At Very Top */}
                             <div className="border border-gray-200 rounded-xl overflow-hidden">
                                 <table className="w-full text-xs">
                                     <thead className="bg-gray-50 text-gray-700 font-bold border-b border-gray-200">
@@ -1135,6 +1055,86 @@ export default function AmrozaIndex({
                                         )}
                                     </tbody>
                                 </table>
+                            </div>
+
+                            {/* 2. Gahak (Customer) Dropdown - Second Position */}
+                            <div ref={buyerContainerRef} className="space-y-1">
+                                <label className="block text-xs font-bold text-gray-700">
+                                    {isUrdu ? t('amroza_page.customer_label') : 'Customer *'}
+                                </label>
+                                <div className="relative">
+                                    <Input
+                                        value={buyerSearchQuery}
+                                        onChange={e => {
+                                            setBuyerSearchQuery(e.target.value);
+                                            setBuyerDropdownOpen(true);
+                                            if (!e.target.value.trim()) {
+                                                setSelectedMerchantId('');
+                                            }
+                                        }}
+                                        onClick={() => setBuyerDropdownOpen(true)}
+                                        placeholder={isUrdu ? t('amroza_page.customer_placeholder') : 'Search customer by code or name...'}
+                                        className="h-10 rounded-xl border-gray-200 px-3 pe-8 text-xs md:text-sm bg-white text-gray-900 placeholder:text-gray-400 focus:border-[#1e713e] shadow-xs"
+                                    />
+                                    {selectedMerchant ? (
+                                        <button
+                                            type="button"
+                                            onClick={handleClearBuyer}
+                                            className="absolute end-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
+                                            title={isUrdu ? 'گاہک صاف کریں' : 'Clear Customer'}
+                                        >
+                                            <Icon name="X" className="size-3.5" />
+                                        </button>
+                                    ) : (
+                                        <Icon name="MagnifyingGlass" className="size-4 text-gray-400 absolute end-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    )}
+
+                                    {/* Dropdown Options */}
+                                    {buyerDropdownOpen && (
+                                        <div className="absolute z-50 start-0 end-0 mt-1 max-h-52 overflow-y-auto bg-white rounded-xl border border-gray-200 shadow-xl divide-y divide-gray-100">
+                                            {filteredMerchants.length === 0 ? (
+                                                <div className="p-3 text-xs text-gray-500 text-center">
+                                                    {isUrdu ? 'کوئی گاہک نہیں ملا' : 'No customer found'}
+                                                </div>
+                                            ) : (
+                                                filteredMerchants.map(m => (
+                                                    <button
+                                                        key={m.id}
+                                                        type="button"
+                                                        onMouseDown={(e) => {
+                                                            e.preventDefault();
+                                                            handleSelectBuyer(m);
+                                                        }}
+                                                        className="w-full text-start px-3.5 py-2 text-xs hover:bg-emerald-50/60 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                                                    >
+                                                        <div className="flex items-center gap-2 truncate">
+                                                            <span className="font-bold text-gray-900 bg-gray-100 px-1.5 py-0.5 rounded text-xs font-mono">
+                                                                #{m.code}
+                                                            </span>
+                                                            <span className="font-semibold text-gray-800 truncate">
+                                                                {isUrdu ? (m.name_ur || m.name_en) : (m.name_en || m.name_ur)}
+                                                            </span>
+                                                        </div>
+                                                        <span className="text-gray-600 shrink-0 text-xs font-semibold tabular-nums">
+                                                            {isUrdu ? 'بقایا:' : 'Balance:'} Rs. {Number(m.current_balance).toLocaleString()}
+                                                        </span>
+                                                    </button>
+                                                ))
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {selectedMerchant && (
+                                    <div className="flex items-center justify-between text-xs px-1 text-gray-600 pt-0.5">
+                                        <span className="font-semibold text-gray-900 truncate">
+                                            {isUrdu ? 'منتخب شدہ:' : 'Selected:'} #{selectedMerchant.code} - {isUrdu ? (selectedMerchant.name_ur || selectedMerchant.name_en) : (selectedMerchant.name_en || selectedMerchant.name_ur)}
+                                        </span>
+                                        <span className="font-bold text-emerald-800 tabular-nums shrink-0">
+                                            {isUrdu ? 'بقایا:' : 'Balance:'} Rs. {Number(selectedMerchant.current_balance).toLocaleString()}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
 
                             {/* 3. Riaayat Rules Chips (dynamically from discount_rules table) */}
@@ -1226,12 +1226,12 @@ export default function AmrozaIndex({
                                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
                                     {isUrdu ? t('amroza_page.payment_type_label') : 'PAYMENT TYPE'}
                                 </label>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto">
                                     <button
                                         type="button"
                                         onClick={() => handleSelectPayment('naqdi')}
                                         className={cn(
-                                            "h-9 rounded-xl font-bold text-xs flex items-center justify-center transition-all cursor-pointer",
+                                            "flex-1 h-9 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center whitespace-nowrap transition-all cursor-pointer",
                                             paymentType === 'naqdi'
                                                 ? "bg-[#1e713e] text-white shadow-xs"
                                                 : "bg-white text-gray-800 border border-gray-200 hover:border-gray-300 hover:bg-gray-50/50"
@@ -1244,7 +1244,7 @@ export default function AmrozaIndex({
                                         type="button"
                                         onClick={() => handleSelectPayment('udhaar')}
                                         className={cn(
-                                            "h-9 rounded-xl font-bold text-xs flex items-center justify-center transition-all cursor-pointer",
+                                            "flex-1 h-9 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center whitespace-nowrap transition-all cursor-pointer",
                                             paymentType === 'udhaar'
                                                 ? "bg-[#1e713e] text-white shadow-xs"
                                                 : "bg-white text-gray-800 border border-gray-200 hover:border-gray-300 hover:bg-gray-50/50"
@@ -1257,7 +1257,7 @@ export default function AmrozaIndex({
                                         type="button"
                                         onClick={() => handleSelectPayment('bank')}
                                         className={cn(
-                                            "h-9 rounded-xl font-bold text-xs flex items-center justify-center transition-all cursor-pointer",
+                                            "flex-1 h-9 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center whitespace-nowrap transition-all cursor-pointer",
                                             paymentType === 'bank'
                                                 ? "bg-[#1e713e] text-white shadow-xs"
                                                 : "bg-white text-gray-800 border border-gray-200 hover:border-gray-300 hover:bg-gray-50/50"
@@ -1270,7 +1270,7 @@ export default function AmrozaIndex({
                                         type="button"
                                         onClick={() => handleSelectPayment('split')}
                                         className={cn(
-                                            "h-9 rounded-xl font-bold text-[11px] leading-tight flex items-center justify-center transition-all cursor-pointer text-center px-1",
+                                            "shrink-0 h-9 px-3 rounded-xl font-bold text-xs flex items-center justify-center whitespace-nowrap transition-all cursor-pointer text-center",
                                             paymentType === 'split'
                                                 ? "bg-[#1e713e] text-white shadow-xs"
                                                 : "bg-white text-gray-800 border border-gray-200 hover:border-gray-300 hover:bg-gray-50/50"
@@ -1423,19 +1423,19 @@ export default function AmrozaIndex({
 
                     {/* 4. Full Width Entries Table Below Both Cards */}
                     <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-xs">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-[13px] font-semibold">
+                        <div className="w-full overflow-x-auto">
+                            <table className="w-full table-auto border-collapse text-[13px] font-semibold">
                                 <thead className="bg-[#14532d] text-white select-none">
                                     <tr>
-                                        <th className="p-2.5 text-center w-10 text-xs sm:text-sm">#</th>
-                                        <th className="p-2.5 text-start w-24 text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_payment') : 'Payment'}</th>
-                                        <th className="p-2.5 text-start w-16 text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_code') : 'Code'}</th>
-                                        <th className="p-2.5 text-start text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_buyer') : 'Buyer'}</th>
-                                        <th className="p-2.5 text-start text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_item') : 'Item'}</th>
-                                        <th className="p-2.5 text-end w-28 text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_units') : 'Units'}</th>
-                                        <th className="p-2.5 text-end w-24 text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_rate') : 'Rate'}</th>
-                                        <th className="p-2.5 text-end w-28 text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_total') : 'Total'}</th>
-                                        <th className="p-2.5 text-center w-28 text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_actions') : 'Actions'}</th>
+                                        <th className="w-[5%] px-3 py-2.5 text-center whitespace-nowrap text-xs sm:text-sm">#</th>
+                                        <th className="w-[13%] px-3 py-2.5 text-start whitespace-nowrap text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_payment') : 'Payment'}</th>
+                                        <th className="w-[8%] px-3 py-2.5 text-start whitespace-nowrap text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_code') : 'Code'}</th>
+                                        <th className="w-[18%] px-3 py-2.5 text-start whitespace-nowrap text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_buyer') : 'Buyer'}</th>
+                                        <th className="w-[14%] px-3 py-2.5 text-start whitespace-nowrap text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_item') : 'Item'}</th>
+                                        <th className="w-[10%] px-3 py-2.5 text-end whitespace-nowrap text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_units') : 'Units'}</th>
+                                        <th className="w-[10%] px-3 py-2.5 text-end whitespace-nowrap text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_rate') : 'Rate'}</th>
+                                        <th className="w-[10%] px-3 py-2.5 text-end whitespace-nowrap text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_total') : 'Total'}</th>
+                                        <th className="w-[12%] px-3 py-2.5 text-center whitespace-nowrap text-xs sm:text-sm">{isUrdu ? t('amroza_page.col_actions') : 'Actions'}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
@@ -1459,58 +1459,58 @@ export default function AmrozaIndex({
                                                             : 'bg-green-50/20 hover:bg-green-50/50'
                                                     }`}
                                                 >
-                                                    <td className="p-2.5 text-center text-gray-500 text-xs">{idx + 1}</td>
+                                                    <td className="px-3 py-2.5 text-center whitespace-nowrap text-gray-500 text-xs">{idx + 1}</td>
 
-                                                    <td className="p-2.5">
+                                                    <td className="px-3 py-2.5 text-start whitespace-nowrap">
                                                         {sale.payment_type === 'bank' ? (
-                                                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-indigo-100 text-indigo-900 border border-indigo-300">
+                                                            <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-xs font-semibold bg-indigo-100 text-indigo-900 border border-indigo-300">
                                                                 {isUrdu ? 'بینک' : 'Bank'}
                                                             </span>
                                                         ) : sale.payment_type === 'split' ? (
-                                                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                                                            <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">
                                                                 {isUrdu ? 'نقد + ادھار' : 'Cash + Credit'}
                                                             </span>
                                                         ) : isNaqdi ? (
-                                                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-900 border border-green-300">
+                                                            <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-900 border border-green-300">
                                                                 {isUrdu ? 'نقد' : 'Cash'}
                                                             </span>
                                                         ) : (
-                                                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-900 border border-blue-300">
+                                                            <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-900 border border-blue-300">
                                                                 {isUrdu ? 'ادھار' : 'Credit'}
                                                             </span>
                                                         )}
                                                     </td>
 
-                                                    <td className="p-2.5 font-bold text-green-900">#{sale.merchant?.code}</td>
+                                                    <td className="px-3 py-2.5 text-start whitespace-nowrap font-bold text-green-900">#{sale.merchant?.code}</td>
 
-                                                    <td className="p-2.5 font-semibold text-gray-900 text-[13px]">
+                                                    <td className="px-3 py-2.5 text-start whitespace-nowrap font-semibold text-gray-900 text-[13px]">
                                                         {isUrdu ? (sale.merchant?.name_ur || sale.merchant?.name_en || 'گاہک') : (sale.merchant?.name_en || sale.merchant?.name_ur || 'Customer')}
                                                     </td>
 
-                                                    <td className="p-2.5 text-[13px]">
+                                                    <td className="px-3 py-2.5 text-start whitespace-nowrap text-[13px]">
                                                         <span className="font-semibold text-gray-900">
                                                             {isUrdu ? (sale.item?.name_ur || sale.item?.name_en || 'Item').replace(/\s*\(.*?\)\s*/g, '').trim() : translateProduceName(sale.item?.name_en || sale.item?.name_ur || 'Item')}
                                                         </span>
                                                     </td>
 
-                                                    <td className="p-2.5 text-end tabular-nums font-bold text-[13px] text-gray-900">
+                                                    <td className="px-3 py-2.5 text-end whitespace-nowrap tabular-nums font-bold text-[13px] text-gray-900">
                                                         {sale.nag} {isUrdu ? (unitName === 'Box' ? 'پیٹی' : 'بوری') : (sale.nag === 1 ? unitName : (unitName === 'Box' ? 'Boxes' : 'Bags'))}
                                                     </td>
 
-                                                    <td className="p-2.5 text-end tabular-nums text-[13px] font-medium text-gray-900">
+                                                    <td className="px-3 py-2.5 text-end whitespace-nowrap tabular-nums text-[13px] font-medium text-gray-900">
                                                         {Number(sale.rate).toLocaleString()}
                                                     </td>
 
-                                                    <td className="p-2.5 text-end tabular-nums font-bold text-green-900 text-[13px]">
+                                                    <td className="px-3 py-2.5 text-end whitespace-nowrap tabular-nums font-bold text-green-900 text-[13px]">
                                                         {Number(sale.gross_amount).toLocaleString()}
                                                     </td>
 
-                                                    <td className="p-2.5 text-center">
-                                                        <div className="flex items-center justify-center gap-1.5">
+                                                    <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                                                        <div className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                                                             <button
                                                                 type="button"
                                                                 onClick={() => openRecordSlip(sale)}
-                                                                className="px-2.5 py-1 bg-green-100 hover:bg-green-200 text-green-900 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                                                                className="px-2.5 py-1 bg-green-100 hover:bg-green-200 text-green-900 rounded-lg text-xs font-semibold flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
                                                                 title={isUrdu ? 'پرچی' : 'Slip'}
                                                             >
                                                                 <span>{isUrdu ? 'پرچی' : 'Slip'}</span>

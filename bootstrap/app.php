@@ -22,6 +22,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
     })
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->validateCsrfTokens(except: [
+            'login/check-status',
+            'login/activate',
             'backup/create',
             'backup/restore',
         ]);

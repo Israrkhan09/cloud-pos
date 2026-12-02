@@ -2,6 +2,8 @@ import { Head, useForm } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import AppLogoIcon from '@/components/app/app-logo-icon';
+import { LanguageToggle } from '@/components/app/language-toggle';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +20,6 @@ import {
 import Icon from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import AuthLayout from '@/layouts/auth-layout';
 
 type LoginForm = {
     email: string;
@@ -32,7 +33,9 @@ interface LoginProps {
 }
 
 export default function Login({ status, canResetPassword }: LoginProps) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const isUrdu = i18n.language === 'ur';
+
     const { data, setData, post, processing, errors, reset } = useForm<Required<LoginForm>>({
         email: '',
         password: '',
@@ -133,95 +136,196 @@ export default function Login({ status, canResetPassword }: LoginProps) {
     };
 
     return (
-        <AuthLayout
-            title={t('auth.login')}
-            description={t('auth.welcome_subtitle')}
-        >
+        <div className="relative h-screen w-screen overflow-hidden bg-[#0b1410] text-[#e5e7eb] font-sans select-none">
             <Head title={t('auth.login')} />
 
-            <form className="flex flex-col gap-3" onSubmit={submit}>
-                <div className="grid gap-3">
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="email" className="text-xs">{t('auth.email')}</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            required
-                            autoFocus
-                            tabIndex={1}
-                            autoComplete="email"
-                            value={data.email}
-                            onChange={(e) => setData('email', e.target.value)}
-                            placeholder="user@example.com"
-                            className="text-start h-9 text-xs"
-                        />
-                        <InputError message={errors.email} />
-                    </div>
+            {/* Top Header Bar: Left extreme corner Vegetable POS logo, Right extreme corner Urdu button */}
+            <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-5 py-4 sm:px-8">
+                <div className="pointer-events-auto flex items-center gap-2.5">
+                    <AppLogoIcon className="size-8 rounded-lg shadow-md" />
+                    <span className="font-extrabold text-sm sm:text-base tracking-tight text-white drop-shadow-sm">
+                        Vegetable POS
+                    </span>
+                </div>
+                <div className="pointer-events-auto">
+                    <LanguageToggle className="bg-white/10 hover:bg-white/20 text-white hover:text-white border-white/20 backdrop-blur-md rounded-lg shadow-sm" />
+                </div>
+            </header>
 
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="password" className="text-xs">{t('auth.password')}</Label>
-                        <Input
-                            id="password"
-                            type="password"
-                            required
-                            tabIndex={2}
-                            autoComplete="current-password"
-                            value={data.password}
-                            onChange={(e) => setData('password', e.target.value)}
-                            placeholder="********"
-                            className="text-start h-9 text-xs"
-                        />
-                        <InputError message={errors.password} />
-                    </div>
+            {/* Full-Viewport Split Layout (Fits 100% single screen without scroll) */}
+            <div className="grid h-screen w-full grid-cols-1 lg:grid-cols-[1.2fr_1fr]">
+                {/* Left Hero Panel: Full-Height Fresh Vegetables Photo with Dark Overlay & White Text */}
+                <section className="relative hidden lg:flex h-full w-full flex-col justify-end overflow-hidden bg-[#0f2a1c] p-12 xl:p-14">
+                    <img
+                        src="/images/fresh-vegetables.jpg"
+                        alt="Fresh Mandi Vegetables"
+                        className="absolute inset-0 h-full w-full object-cover opacity-45"
+                    />
+                    <div
+                        className="absolute inset-0"
+                        style={{
+                            background:
+                                'linear-gradient(to top, rgba(11,20,16,0.95) 10%, rgba(11,20,16,0.35) 60%, rgba(11,20,16,0.62) 100%)',
+                        }}
+                    />
 
-                    <div className="flex items-center justify-between pt-0.5">
-                        <div className="flex items-center gap-2">
-                            <Checkbox
-                                id="remember"
-                                name="remember"
-                                checked={data.remember}
-                                onClick={() => setData('remember', !data.remember)}
-                                tabIndex={3}
-                            />
-                            <Label htmlFor="remember" className="cursor-pointer text-xs">{t('auth.remember_me')}</Label>
+                    <div className="relative z-10 text-white" style={{ textShadow: '0 2px 12px rgba(0,0,0,0.6)' }}>
+                        <span className="inline-block px-3 py-1.5 rounded-full bg-[#4ade80]/20 border border-[#4ade80]/50 text-white text-[11px] font-semibold tracking-wider uppercase mb-3.5">
+                            VEGETABLE POS
+                        </span>
+                        <h1 className={`text-4xl xl:text-[44px] font-bold leading-[1.15] text-white ${isUrdu ? 'font-nastaliq leading-relaxed' : ''}`}>
+                            {isUrdu ? 'تازہ سبزی، بہترین حساب۔' : 'Taazi Sabzi, Behtareen Hisaab.'}
+                        </h1>
+                        <p className={`mt-3 text-white/95 max-w-[460px] text-base xl:text-[17px] leading-relaxed ${isUrdu ? 'font-urdu' : ''}`}>
+                            {isUrdu
+                                ? 'منڈی کا اسٹاک، ریٹس اور روز کی سیلز، سب کچھ ایک ہی جگہ پر۔ آسان اور محفوظ ڈیش بورڈ۔'
+                                : 'Mandi ka stock, rates aur roz ki sales, sab kuch aik hi jagah par. Aasan aur mehfooz dashboard.'}
+                        </p>
+                        <div className="flex flex-wrap gap-2.5 mt-6">
+                            <span className="px-3.5 py-2 rounded-[10px] bg-black/35 border border-white/25 text-xs xl:text-sm text-white backdrop-blur-xs">
+                                {isUrdu ? 'اسٹاک کا حساب' : 'Stock ka hisaab'}
+                            </span>
+                            <span className="px-3.5 py-2 rounded-[10px] bg-black/35 border border-white/25 text-xs xl:text-sm text-white backdrop-blur-xs">
+                                {isUrdu ? 'ریٹس پر کنٹرول' : 'Rates par control'}
+                            </span>
+                            <span className="px-3.5 py-2 rounded-[10px] bg-black/35 border border-white/25 text-xs xl:text-sm text-white backdrop-blur-xs">
+                                {isUrdu ? 'روز کی سیٹلمنٹ' : 'Roz ki settlement'}
+                            </span>
                         </div>
-                        {canResetPassword && (
-                            <TextLink href={route('password.request')} className="text-xs" tabIndex={5}>
-                                {t('auth.forgot_password')}
-                            </TextLink>
+                    </div>
+                </section>
+
+                {/* Right Login Panel: Dark Green Background with Subtle Green Radial Glow + Glass Card */}
+                <section
+                    className="relative flex h-full w-full items-center justify-center px-6 py-12"
+                    style={{
+                        background:
+                            'radial-gradient(circle at 80% 20%, rgba(34,197,94,0.16), transparent 52%), #0b1410',
+                    }}
+                >
+                    <div className="w-full max-w-[390px] rounded-[22px] bg-white/[0.04] border border-white/10 backdrop-blur-xl shadow-[0_30px_60px_rgba(0,0,0,0.45)] px-7 py-7 sm:px-8 sm:py-8">
+                        {/* Green V Brand Mark */}
+                        <div className="mb-4 flex items-center gap-3">
+                            <div className="grid size-12 place-items-center rounded-[14px] bg-gradient-to-br from-[#22c55e] to-[#15803d] text-white font-extrabold text-2xl shadow-lg shadow-green-500/20">
+                                V
+                            </div>
+                        </div>
+
+                        {/* Title & Subtitle */}
+                        <h2 className={`text-2xl font-bold text-white tracking-tight ${isUrdu ? 'font-nastaliq text-2xl' : ''}`}>
+                            {t('auth.login')}
+                        </h2>
+                        <p className="mt-1 mb-5 text-xs text-gray-400">
+                            {t('auth.welcome_subtitle')}
+                        </p>
+
+                        {/* Login Form */}
+                        <form className="flex flex-col gap-3.5" onSubmit={submit}>
+                            <div className="grid gap-3.5">
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="email" className="text-xs font-medium text-gray-300">
+                                        {t('auth.email')}
+                                    </Label>
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        required
+                                        autoFocus
+                                        tabIndex={1}
+                                        autoComplete="email"
+                                        value={data.email}
+                                        onChange={(e) => setData('email', e.target.value)}
+                                        placeholder="user@example.com"
+                                        className="text-start h-10 rounded-xl bg-black/35 border border-white/15 px-3.5 text-sm text-white placeholder:text-gray-500 focus-visible:border-[#22c55e] focus-visible:ring-4 focus-visible:ring-[#22c55e]/20 transition-all"
+                                    />
+                                    <InputError message={errors.email} className="text-red-400" />
+                                </div>
+
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="password" className="text-xs font-medium text-gray-300">
+                                        {t('auth.password')}
+                                    </Label>
+                                    <Input
+                                        id="password"
+                                        type="password"
+                                        required
+                                        tabIndex={2}
+                                        autoComplete="current-password"
+                                        value={data.password}
+                                        onChange={(e) => setData('password', e.target.value)}
+                                        placeholder="********"
+                                        className="text-start h-10 rounded-xl bg-black/35 border border-white/15 px-3.5 text-sm text-white placeholder:text-gray-500 focus-visible:border-[#22c55e] focus-visible:ring-4 focus-visible:ring-[#22c55e]/20 transition-all"
+                                    />
+                                    <InputError message={errors.password} className="text-red-400" />
+                                </div>
+
+                                <div className="flex items-center justify-between pt-0.5">
+                                    <div className="flex items-center gap-2">
+                                        <Checkbox
+                                            id="remember"
+                                            name="remember"
+                                            checked={data.remember}
+                                            onClick={() => setData('remember', !data.remember)}
+                                            tabIndex={3}
+                                            className="border-white/30 bg-white/90 data-[state=checked]:bg-[#22c55e] data-[state=checked]:border-[#22c55e] data-[state=checked]:text-[#052e16]"
+                                        />
+                                        <Label htmlFor="remember" className="cursor-pointer text-xs text-gray-400 hover:text-gray-200 transition-colors">
+                                            {t('auth.remember_me')}
+                                        </Label>
+                                    </div>
+                                    {canResetPassword && (
+                                        <TextLink
+                                            href={route('password.request')}
+                                            className="text-xs text-[#4ade80] hover:text-[#86efac] decoration-[#4ade80]/60 underline-offset-4"
+                                            tabIndex={5}
+                                        >
+                                            {t('auth.forgot_password')}
+                                        </TextLink>
+                                    )}
+                                </div>
+
+                                <Button
+                                    type="submit"
+                                    className="mt-1 h-10 w-full cursor-pointer rounded-xl border-0 bg-gradient-to-br from-[#22c55e] to-[#16a34a] text-sm font-bold text-[#052e16] hover:brightness-110 hover:-translate-y-[1px] transition-all shadow-lg shadow-[#22c55e]/15"
+                                    tabIndex={4}
+                                    disabled={processing}
+                                >
+                                    {processing && <Icon name="Spinner" className="h-4 w-4 animate-spin me-2" />}
+                                    {t('auth.login')}
+                                </Button>
+                            </div>
+                        </form>
+
+                        {/* CLOUD STAFF Divider */}
+                        <div className="relative my-4 flex items-center justify-center">
+                            <div className="w-full border-t border-white/10" />
+                            <span className="shrink-0 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-500">
+                                CLOUD STAFF
+                            </span>
+                            <div className="w-full border-t border-white/10" />
+                        </div>
+
+                        {/* First-Time Employee Activation Button */}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-10 w-full cursor-pointer rounded-xl border border-dashed border-[#22c55e]/45 bg-[#22c55e]/[0.08] text-xs font-semibold text-[#86efac] hover:bg-[#22c55e]/15 hover:text-[#bbf7d0] hover:border-[#22c55e]/70 transition-all"
+                            onClick={handleOpenActivation}
+                        >
+                            <Icon name="UserCheck" className="h-4 w-4 me-2 text-[#4ade80]" />
+                            First-Time Employee Activation
+                        </Button>
+
+                        {status && (
+                            <div className="mt-3 text-center text-xs font-medium text-[#4ade80]">
+                                {status}
+                            </div>
                         )}
                     </div>
-
-                    <Button type="submit" className="mt-1 h-9 w-full cursor-pointer text-xs font-semibold" tabIndex={4} disabled={processing}>
-                        {processing && <Icon name="Spinner" className="h-4 w-4 animate-spin me-2" />}
-                        {t('auth.login')}
-                    </Button>
-                </div>
-            </form>
-
-            {/* First-Time Activation Option */}
-            <div className="relative my-3">
-                <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-gray-200" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-white px-2 text-muted-foreground text-[10px] tracking-wider">Cloud Staff</span>
-                </div>
+                </section>
             </div>
 
-            <Button
-                type="button"
-                variant="outline"
-                className="h-9 w-full text-xs font-medium cursor-pointer border-dashed border-emerald-300 hover:bg-emerald-50 text-emerald-800"
-                onClick={handleOpenActivation}
-            >
-                <Icon name="UserCheck" className="h-4 w-4 me-2 text-emerald-600" />
-                First-Time Employee Activation
-            </Button>
-
-            {status && <div className="mt-2 text-center text-xs font-medium text-emerald-600">{status}</div>}
-
-            {/* Activation Dialog Modal */}
+            {/* Activation Dialog Modal (Functionality 100% Preserved) */}
             <Dialog open={isActivateOpen} onOpenChange={setIsActivateOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
@@ -374,6 +478,6 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     </div>
                 </DialogContent>
             </Dialog>
-        </AuthLayout>
+        </div>
     );
 }

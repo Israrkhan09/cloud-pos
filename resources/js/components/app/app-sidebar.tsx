@@ -117,7 +117,7 @@ export function AppSidebar() {
                                                         : "text-[#68736b] dark:text-[#8b968e] hover:bg-[#f0f2f0] dark:hover:bg-[#1e2420] hover:text-[#1a211c] dark:hover:text-[#e7ece8]"
                                                 )}
                                             >
-                                                <Link href={singleItem.url} className="flex items-center gap-2.5">
+                                                <Link href={singleItem.url} prefetch="hover" cacheFor="2s" className="flex items-center gap-2.5">
                                                     <Icon
                                                         name={singleItem.icon || group.icon}
                                                         weight={isActive ? "bold" : "regular"}
@@ -193,9 +193,9 @@ export function AppSidebar() {
                                                                     asChild
                                                                     isActive={isSubActive}
                                                                     className={cn(
-                                                                        "rounded-md py-1.5 px-2.5 transition-colors text-xs font-medium h-8 cursor-pointer",
+                                                                        "rounded-lg py-1.5 px-2.5 transition-colors text-xs font-medium h-8 cursor-pointer",
                                                                         isSubActive
-                                                                            ? "bg-[#ecf5ee] dark:bg-[#1b2a20] text-[#166534] dark:text-[#4ade80] font-semibold hover:bg-[#ecf5ee] hover:text-[#166534]"
+                                                                            ? "bg-white data-[active=true]:bg-white dark:bg-[#1b2a20] text-black data-[active=true]:text-black dark:text-white font-semibold hover:bg-white hover:text-black"
                                                                             : "text-[#68736b] dark:text-[#8b968e] hover:bg-[#f0f2f0] dark:hover:bg-[#1e2420] hover:text-[#1a211c] dark:hover:text-[#e7ece8]"
                                                                     )}
                                                                 >
@@ -213,10 +213,10 @@ export function AppSidebar() {
                                                                             </span>
                                                                         </button>
                                                                     ) : (
-                                                                        <Link href={subItem.url} className="flex items-center gap-2">
+                                                                        <Link href={subItem.url} prefetch="hover" cacheFor="2s" className="flex items-center gap-2">
                                                                             <span className={cn(
                                                                                 "truncate text-[15px] font-medium",
-                                                                                isSubActive ? "text-[#166534] dark:text-[#4ade80] font-semibold" : "text-[#2e3831] dark:text-white"
+                                                                                isSubActive ? "text-black dark:text-white font-semibold" : "text-[#2e3831] dark:text-white"
                                                                             )}>
                                                                                 {subLabel}
                                                                             </span>

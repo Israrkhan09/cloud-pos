@@ -116,7 +116,7 @@
         "win": {
             "target": "nsis",
             "icon": "public/icon-256.ico",
-            "signAndEditExecutable": false,
+            "signExecutable": false,
             "extraResources": [
                 {
                     "from": "php-win",
@@ -133,6 +133,9 @@
             "createDesktopShortcut": true,
             "createStartMenuShortcut": true,
             "shortcutName": "Vegetable POS",
+            "installerIcon": "public/icon-256.ico",
+            "uninstallerIcon": "public/icon-256.ico",
+            "installerHeaderIcon": "public/icon-256.ico",
             "runAfterFinish": true,
             "differentialPackage": false
         },
