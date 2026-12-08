@@ -30,7 +30,22 @@ createInertiaApp({
         }
 
         root.render(<App {...props} />);
-        delete el.dataset.page
+        delete el.dataset.page;
+
+        // Notify Electron desktop shell only after React has mounted and painted the first frame
+        const desktopBridge = (window as any).__POS_DESKTOP__;
+        if (desktopBridge && typeof desktopBridge.notifyReady === 'function') {
+            let notified = false;
+            const sendReady = () => {
+                if (notified) return;
+                notified = true;
+                desktopBridge.notifyReady();
+            };
+            requestAnimationFrame(() => {
+                requestAnimationFrame(sendReady);
+            });
+            setTimeout(sendReady, 150);
+        }
     },
     progress: {
         color: '#4B5563',

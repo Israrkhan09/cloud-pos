@@ -97,13 +97,13 @@
             width: 0%;
             background: linear-gradient(90deg, #10b981, #34d399, #6ee7b7);
             border-radius: 999px;
-            animation: load 2.5s ease-out forwards;
+            animation: load 3.8s ease-out forwards;
         }
         @keyframes load {
             0% { width: 0%; }
-            30% { width: 45%; }
-            70% { width: 85%; }
-            100% { width: 100%; }
+            25% { width: 35%; }
+            65% { width: 78%; }
+            100% { width: 96%; }
         }
         .status-text {
             font-size: 12px;
@@ -145,10 +145,10 @@
     <script>
         const statusMsg = document.getElementById('statusMsg');
         const steps = [
-            { time: 400, text: "Verifying database integrity..." },
-            { time: 1000, text: "Initializing local services..." },
-            { time: 1800, text: "Loading Vegetable POS Interface..." },
-            { time: 2300, text: "Ready!" }
+            { time: 600, text: "Verifying database integrity..." },
+            { time: 1500, text: "Initializing local services..." },
+            { time: 2600, text: "Opening Vegetable POS..." },
+            { time: 3600, text: "Almost ready..." }
         ];
         steps.forEach(s => {
             setTimeout(() => {

@@ -16,10 +16,10 @@
             })();
         </script>
 
-        {{-- Inline style: Force light background --}}
+        {{-- Inline style to prevent white flash before CSS mounts --}}
         <style>
-            html {
-                background-color: #ffffff;
+            html, body {
+                background-color: #0b1410;
             }
         </style>
 

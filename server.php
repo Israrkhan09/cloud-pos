@@ -4,6 +4,14 @@ $uri = urldecode(
     parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? ''
 );
 
+// Ultra-fast lightweight desktop health check (no Laravel bootstrap needed)
+if ($uri === '/__pos_ping') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo '{"ok":true}';
+    exit;
+}
+
 $filePath = __DIR__ . '/public' . $uri;
 
 if ($uri !== '/' && file_exists($filePath) && !is_dir($filePath)) {
